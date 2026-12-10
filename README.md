@@ -28,6 +28,13 @@ Sign-in is ASP.NET Core Identity under `/auth`: `POST /auth/register` and `POST 
 | `POST /families` `{ "name" }` | Create a family and join it |
 | `POST /families/join` `{ "inviteCode" }` | Join a family |
 | `GET /families/current` | Your family, its members and invite code (404 if none) |
+| `GET /products/{barcode}` | Look a barcode up (404 if unknown) |
+| `GET /inventory` | Your family's food, soonest expiry first |
+| `PUT /inventory/{id}` `{ "barcode", "expiresOn", "quantity" }` | Add an item under an ID the app chooses; safe to repeat |
+| `PATCH /inventory/{id}` `{ "expiresOn", "quantity" }` | Change an item |
+| `DELETE /inventory/{id}` | Remove an item |
+
+Product names come from [Open Food Facts](https://world.openfoodfacts.org) (data under the ODbL) and are kept in our database after the first lookup. Open Food Facts allows 15 lookups a minute per server and asks for a contact in the `User-Agent`: set `OpenFoodFacts:UserAgent`, for example `Fridgely/0.1 (contact@example.com)`.
 
 ## Run the mobile app
 
@@ -49,7 +56,15 @@ Connect the phone to the same Wi-Fi as the computer and start the server so the 
 dotnet run --project server/Fridgely.Api --launch-profile lan
 ```
 
-Then run `npx expo start` in `mobile/` and open the QR code. The app finds the server on the computer that runs Expo; set `EXPO_PUBLIC_API_URL` to use another one. Windows may ask to allow the server through the firewall: allow it on private networks only.
+Then run `npx expo start` in `mobile/` and open the QR code. The app finds the server on the computer that runs Expo; set `EXPO_PUBLIC_API_URL` to use another one. Expo Go from the app store runs the project (it asks you to sign in to an Expo account).
+
+If the app says it cannot reach the server, Windows Firewall is blocking port 5127. Allow it for devices on your own network, from PowerShell run as administrator:
+
+```powershell
+New-NetFirewallRule -DisplayName "Fridgely API (dev)" -Direction Inbound -Protocol TCP -LocalPort 5127 -RemoteAddress LocalSubnet -Action Allow
+```
+
+If the PC has several network adapters (a VPN, for example) and Expo picks the wrong one, set `REACT_NATIVE_PACKAGER_HOSTNAME` to the PC's Wi-Fi address before `npx expo start`.
 
 ## Test
 

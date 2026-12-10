@@ -19,20 +19,26 @@ import { useColors } from "./theme";
 type ScreenProps = {
   children: ReactNode;
   refreshControl?: ReactElement<RefreshControlProps>;
+  /** Starts at the top, under a header, instead of centring. */
+  top?: boolean;
 };
 
 /** Scrollable page that stays phone-width in a wide browser window. */
-export function Screen({ children, refreshControl }: ScreenProps) {
+export function Screen({ children, refreshControl, top }: ScreenProps) {
   const colors = useColors();
 
   return (
-    <SafeAreaView style={[styles.fill, { backgroundColor: colors.background }]}>
+    <SafeAreaView
+      // A header already covers the top inset.
+      edges={top ? ["left", "right", "bottom"] : undefined}
+      style={[styles.fill, { backgroundColor: colors.background }]}
+    >
       <KeyboardAvoidingView
         style={styles.fill}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
         <ScrollView
-          contentContainerStyle={styles.content}
+          contentContainerStyle={[styles.content, top && styles.top]}
           keyboardShouldPersistTaps="handled"
           refreshControl={refreshControl}
         >
@@ -40,6 +46,15 @@ export function Screen({ children, refreshControl }: ScreenProps) {
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
+  );
+}
+
+export function Card({ children }: { children: ReactNode }) {
+  const colors = useColors();
+  return (
+    <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+      {children}
+    </View>
   );
 }
 
@@ -152,6 +167,8 @@ export function useSubmit(action: () => Promise<void>) {
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   content: { flexGrow: 1, justifyContent: "center", padding: 24 },
+  top: { justifyContent: "flex-start", padding: 16 },
+  card: { borderWidth: 1, borderRadius: 12, padding: 16, gap: 8 },
   column: { width: "100%", maxWidth: 420, alignSelf: "center", gap: 16 },
   title: { fontSize: 28, fontWeight: "700" },
   body: { fontSize: 16, lineHeight: 22 },

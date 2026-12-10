@@ -25,7 +25,10 @@ Design implications:
 
 - This flow has to be quick to do on a phone, one product after another.
 - Retail barcodes (EAN/UPC) identify the product but normally carry no expiry date.
-- Product names need a lookup source (Open Food Facts is a candidate, not yet decided) and a manual entry fallback for unknown barcodes.
+- Product names come from Open Food Facts (decided). It is the only source for now, so an unknown barcode cannot be added yet.
+- Planned: manual entry as the fallback for unknown barcodes, stored in our own products table with name, barcode, nutrition, package amount and similar.
+- Product names stay as on the packaging. Non-English ones get their most specific English category in brackets, because Open Food Facts' English names are often missing or untranslated.
+- The app must credit Open Food Facts where it shows their data (ODbL).
 - The same product can be in the inventory several times with different expiry dates, so keep the product (barcode, name) separate from the inventory item (expiry date, quantity).
 
 ## Users and families
@@ -53,7 +56,7 @@ See `README.md` for running and testing both parts.
 
 ## Current state
 
-The server has sign-up and sign-in (Identity bearer tokens) and families (create, join by invite code). Not built: leaving a family, changing the invite code, password reset emails, inventory, recipes. The app has sign-in, registration, create or join family and a family screen, and also runs in a browser as a development preview.
+The server has sign-up and sign-in (Identity bearer tokens), families (create, join by invite code), barcode lookup and the inventory API. The app has sign-in, families, the inventory list, adding by barcode scan and an expiry date picker, and editing and removing items. It also runs in a browser as a development preview, where barcodes are typed. Not built: offline queue, manual products, expiry notifications, recipes, leaving a family, changing the invite code, password reset emails.
 
 ## Open decisions
 

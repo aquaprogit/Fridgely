@@ -51,7 +51,10 @@ function RootNavigator() {
   return (
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Protected guard={hasFamily}>
-        <Stack.Screen name="index" options={{ title: "Fridgely" }} />
+        <Stack.Screen name="index" options={{ title: "Fridgely", headerShown: true }} />
+        <Stack.Screen name="add" options={{ title: "Add food", headerShown: true }} />
+        <Stack.Screen name="item/[id]" options={{ title: "Item", headerShown: true }} />
+        <Stack.Screen name="family" options={{ title: "Family", headerShown: true }} />
       </Stack.Protected>
       <Stack.Protected guard={signedIn && !hasFamily}>
         <Stack.Screen name="family-setup" options={{ title: "Your family" }} />

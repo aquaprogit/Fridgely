@@ -9,6 +9,7 @@ const light = {
   accent: "#1668C7",
   onAccent: "#FFFFFF",
   danger: "#B3261E",
+  warning: "#8A5300",
 };
 
 const dark: typeof light = {
@@ -20,6 +21,7 @@ const dark: typeof light = {
   accent: "#6CB0FF",
   onAccent: "#0B1A2C",
   danger: "#FF8A80",
+  warning: "#FFC266",
 };
 
 export function useColors() {

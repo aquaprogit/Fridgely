@@ -3,7 +3,7 @@ import * as storage from "./token-storage";
 
 type Tokens = { accessToken: string; refreshToken: string };
 
-type Options = { method?: "GET" | "POST"; body?: unknown };
+type Options = { method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE"; body?: unknown };
 
 export class ApiError extends Error {
   readonly status: number;
