@@ -1,7 +1,6 @@
 using System.Security.Claims;
 using Fridgely.Api.Data;
 using Microsoft.AspNetCore.Http.HttpResults;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
@@ -21,9 +20,9 @@ public static class FamilyEndpoints
     }
 
     private static async Task<Results<Created<FamilyResponse>, ProblemHttpResult>> Create(
-        CreateFamilyRequest request, ClaimsPrincipal principal, UserManager<User> users, AppDbContext db)
+        CreateFamilyRequest request, ClaimsPrincipal principal, AppDbContext db)
     {
-        var userId = Guid.Parse(users.GetUserId(principal)!);
+        var userId = principal.GetUserId();
         var now = DateTimeOffset.UtcNow;
         var family = new Family
         {
@@ -43,9 +42,9 @@ public static class FamilyEndpoints
     }
 
     private static async Task<Results<Ok<FamilyResponse>, ProblemHttpResult>> Join(
-        JoinFamilyRequest request, ClaimsPrincipal principal, UserManager<User> users, AppDbContext db)
+        JoinFamilyRequest request, ClaimsPrincipal principal, AppDbContext db)
     {
-        var userId = Guid.Parse(users.GetUserId(principal)!);
+        var userId = principal.GetUserId();
         var code = InviteCode.Normalize(request.InviteCode);
         var familyId = await db.Families
             .Where(f => f.InviteCode == code)
@@ -73,13 +72,9 @@ public static class FamilyEndpoints
     }
 
     private static async Task<Results<Ok<FamilyResponse>, NotFound>> GetCurrent(
-        ClaimsPrincipal principal, UserManager<User> users, AppDbContext db)
+        ClaimsPrincipal principal, AppDbContext db)
     {
-        var userId = Guid.Parse(users.GetUserId(principal)!);
-        var familyId = await db.FamilyMembers
-            .Where(m => m.UserId == userId)
-            .Select(m => (Guid?)m.FamilyId)
-            .SingleOrDefaultAsync();
+        var familyId = await db.FindFamilyIdAsync(principal);
 
         return familyId is null
             ? TypedResults.NotFound()

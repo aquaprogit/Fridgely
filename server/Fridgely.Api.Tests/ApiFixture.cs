@@ -1,9 +1,11 @@
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using Fridgely.Api.Data;
+using Fridgely.Api.Products;
 using Microsoft.AspNetCore.Authentication.BearerToken;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Testcontainers.PostgreSql;
@@ -14,6 +16,8 @@ namespace Fridgely.Api.Tests;
 public class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
 {
     private readonly PostgreSqlContainer _database = new PostgreSqlBuilder("postgres:18").Build();
+
+    public FakeOpenFoodFacts OpenFoodFacts { get; } = new FakeOpenFoodFacts();
 
     public async Task InitializeAsync()
     {
@@ -44,6 +48,11 @@ public class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
         return (client, credentials.email);
     }
 
-    protected override void ConfigureWebHost(IWebHostBuilder builder) =>
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
         builder.UseSetting("ConnectionStrings:Default", _database.GetConnectionString());
+        builder.ConfigureTestServices(services => services
+            .AddHttpClient<OpenFoodFactsClient>()
+            .ConfigurePrimaryHttpMessageHandler(() => OpenFoodFacts));
+    }
 }

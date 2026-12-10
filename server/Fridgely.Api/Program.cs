@@ -2,6 +2,8 @@ using System.Security.Claims;
 using System.Threading.RateLimiting;
 using Fridgely.Api.Data;
 using Fridgely.Api.Families;
+using Fridgely.Api.Inventory;
+using Fridgely.Api.Products;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.EntityFrameworkCore;
 
@@ -28,6 +30,19 @@ builder.Services.AddIdentityApiEndpoints<User>(options =>
 builder.Services.AddAuthorization();
 builder.Services.AddValidation();
 builder.Services.AddProblemDetails();
+
+builder.Services.AddHttpClient<OpenFoodFactsClient>(client =>
+{
+    client.BaseAddress = new Uri("https://world.openfoodfacts.org/");
+
+    // Open Food Facts asks every app to name itself.
+    client.DefaultRequestHeaders.UserAgent.ParseAdd(
+        builder.Configuration["OpenFoodFacts:UserAgent"] ?? "Fridgely/0.1");
+
+    // Shorter than the app's own timeout, so the app gets our explanation.
+    client.Timeout = TimeSpan.FromSeconds(8);
+});
+builder.Services.AddScoped<ProductCatalog>();
 
 // The browser preview of the app is served from another port.
 if (builder.Environment.IsDevelopment())
@@ -64,6 +79,8 @@ app.UseRateLimiter();
 
 app.MapGroup("/auth").MapIdentityApi<User>();
 app.MapFamilyEndpoints();
+app.MapProductEndpoints();
+app.MapInventoryEndpoints();
 
 // /health: the API is running. /health/ready: it can also reach the database.
 app.MapHealthChecks("/health", new HealthCheckOptions { Predicate = _ => false });
