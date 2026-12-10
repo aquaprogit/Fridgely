@@ -1,0 +1,9 @@
+@Fridgely.Api_HostAddress = http://localhost:5127
+
+GET {{Fridgely.Api_HostAddress}}/health
+
+###
+
+GET {{Fridgely.Api_HostAddress}}/health/ready
+
+###
