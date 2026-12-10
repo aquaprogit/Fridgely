@@ -53,8 +53,8 @@ See `README.md` for running and testing both parts.
 
 ## Current state
 
-Skeletons only: the API has health checks and an empty `AppDbContext`, and the app has one placeholder screen. No features yet.
+The server has sign-up and sign-in (Identity bearer tokens) and families (create, join by invite code). Not built: leaving a family, changing the invite code, password reset emails, inventory, recipes. The app has sign-in, registration, create or join family and a family screen, and also runs in a browser as a development preview.
 
 ## Open decisions
 
-- Server hosting (needed before the app can be used in a shop)
+- Server hosting (needed before the app can be used in a shop; until then it is tested at home over Wi-Fi). When hosting, persist the Data Protection keys, or every deploy signs everyone out.

@@ -12,10 +12,22 @@ Food inventory with expiry reminders, plus family recipes.
 
 ```bash
 docker compose up -d
+dotnet tool restore
+dotnet ef database update --project server/Fridgely.Api
 dotnet run --project server/Fridgely.Api
 ```
 
 The API listens on http://localhost:5127. Check it at `/health` and `/health/ready`.
+
+## API
+
+Sign-in is ASP.NET Core Identity under `/auth`: `POST /auth/register` and `POST /auth/login` take `email` and `password` (8 characters or more), and `POST /auth/refresh` renews a token. Send the access token as `Authorization: Bearer <token>`. No email is sent yet, so password reset does not work.
+
+| Request | Purpose |
+| --- | --- |
+| `POST /families` `{ "name" }` | Create a family and join it |
+| `POST /families/join` `{ "inviteCode" }` | Join a family |
+| `GET /families/current` | Your family, its members and invite code (404 if none) |
 
 ## Run the mobile app
 
@@ -25,7 +37,23 @@ npm install
 npx expo start
 ```
 
+### Preview in a browser
+
+With the server running, `npm run web` in `mobile/` opens the same screens at http://localhost:8081 and reloads as the code changes. Use the browser's device toolbar (F12, then Ctrl+Shift+M) for a phone-sized view. Camera and other device features still need checking on a phone.
+
+### Run on a phone
+
+Connect the phone to the same Wi-Fi as the computer and start the server so the network can reach it:
+
+```bash
+dotnet run --project server/Fridgely.Api --launch-profile lan
+```
+
+Then run `npx expo start` in `mobile/` and open the QR code. The app finds the server on the computer that runs Expo; set `EXPO_PUBLIC_API_URL` to use another one. Windows may ask to allow the server through the firewall: allow it on private networks only.
+
 ## Test
+
+The server tests start their own PostgreSQL container, so Docker has to be running.
 
 ```bash
 dotnet test server/Fridgely.sln
