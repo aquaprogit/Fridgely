@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Fridgely.Api.Data;
+using Fridgely.Api.Data.Repositories;
 using Fridgely.Api.Families;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
@@ -10,32 +11,35 @@ public static class DeviceEndpoints
 {
     public static void MapDeviceEndpoints(this IEndpointRouteBuilder app)
     {
-        var devices = app.MapGroup("/devices").RequireAuthorization();
+        var group = app.MapGroup("/devices").RequireAuthorization();
 
-        devices.MapPut("/", Register);
-        devices.MapDelete("/", Unregister);
+        group.MapPut("/", Register);
+        group.MapDelete("/", Unregister);
     }
 
     /// <summary>
     /// Safe to repeat. A phone that someone else used before moves to the caller.
     /// </summary>
     private static async Task<NoContent> Register(
-        RegisterDeviceRequest request, ClaimsPrincipal principal, AppDbContext db)
+        RegisterDeviceRequest request,
+        ClaimsPrincipal principal,
+        IRepository<PushDevice> devices,
+        IRepository<FamilyMember> members,
+        IRepository<Family> families)
     {
         var userId = principal.GetUserId();
 
-        await db.Database.ExecuteSqlAsync($"""
-            INSERT INTO "PushDevices" ("Id", "UserId", "Token")
-            VALUES ({Guid.CreateVersion7()}, {userId}, {request.Token})
-            ON CONFLICT ("Token") DO UPDATE SET "UserId" = excluded."UserId"
-            """);
+        await devices.UpsertAsync(
+            new PushDevice { Token = request.Token, UserId = userId },
+            match: d => d.Token == request.Token,
+            update: d => d.UserId = userId);
 
         // Reminders go out in the morning where the family is.
         if (request.TimeZone is { } timeZone && TimeZoneInfo.TryFindSystemTimeZoneById(timeZone, out _))
         {
-            var familyId = await db.FindFamilyIdAsync(principal);
+            var familyId = await members.FindFamilyIdAsync(principal);
 
-            await db.Families
+            await families
                 .Where(f => f.Id == familyId)
                 .ExecuteUpdateAsync(set => set.SetProperty(f => f.TimeZone, timeZone));
         }
@@ -43,11 +47,12 @@ public static class DeviceEndpoints
         return TypedResults.NoContent();
     }
 
-    private static async Task<NoContent> Unregister(string token, ClaimsPrincipal principal, AppDbContext db)
+    private static async Task<NoContent> Unregister(
+        string token, ClaimsPrincipal principal, IRepository<PushDevice> devices)
     {
         var userId = principal.GetUserId();
 
-        await db.PushDevices
+        await devices
             .Where(d => d.Token == token && d.UserId == userId)
             .ExecuteDeleteAsync();
 

@@ -130,6 +130,22 @@ public class ReminderTests(ApiFixture api) : IClassFixture<ApiFixture>
     }
 
     [Fact]
+    public async Task Register_SimultaneousRequests_AllSucceed()
+    {
+        var (client, _) = await SignUpWithPhoneAsync();
+
+        for (var attempt = 0; attempt < 5; attempt++)
+        {
+            var token = $"ExponentPushToken[{Guid.NewGuid():N}]";
+
+            var responses = await Task.WhenAll(
+                Enumerable.Range(0, 5).Select(_ => client.PutAsJsonAsync("/devices", new { token })));
+
+            Assert.All(responses, r => Assert.Equal(HttpStatusCode.NoContent, r.StatusCode));
+        }
+    }
+
+    [Fact]
     public async Task Unregister_StopsReminders_ButNotForSomeoneElsesPhone()
     {
         var (client, token) = await SignUpWithPhoneAsync();

@@ -1,10 +1,10 @@
 using System.Security.Claims;
 using Fridgely.Api.Data;
+using Fridgely.Api.Data.Repositories;
 using Fridgely.Api.Families;
 using Fridgely.Api.Products;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
-using Npgsql;
 
 namespace Fridgely.Api.Inventory;
 
@@ -12,24 +12,25 @@ public static class InventoryEndpoints
 {
     public static void MapInventoryEndpoints(this IEndpointRouteBuilder app)
     {
-        var inventory = app.MapGroup("/inventory").RequireAuthorization();
+        var group = app.MapGroup("/inventory").RequireAuthorization();
 
-        inventory.MapGet("/", List);
-        inventory.MapPut("/{id:guid}", Add);
-        inventory.MapPatch("/{id:guid}", Update);
-        inventory.MapDelete("/{id:guid}", Remove);
+        group.MapGet("/", List);
+        group.MapPut("/{id:guid}", Add);
+        group.MapPatch("/{id:guid}", Update);
+        group.MapDelete("/{id:guid}", Remove);
     }
 
     private static async Task<Results<Ok<List<ItemResponse>>, ProblemHttpResult>> List(
         ClaimsPrincipal principal,
-        AppDbContext db)
+        IRepository<InventoryItem> inventory,
+        IRepository<FamilyMember> members)
     {
-        if (await db.FindFamilyIdAsync(principal) is not { } familyId)
+        if (await members.FindFamilyIdAsync(principal) is not { } familyId)
         {
             return NoFamily();
         }
 
-        var items = await db.InventoryItems
+        var items = await inventory
             .Include(i => i.Product)
             .Where(i => i.FamilyId == familyId && i.RemovedAt == null)
             .OrderBy(i => i.ExpiresOn)
@@ -44,16 +45,17 @@ public static class InventoryEndpoints
         Guid id,
         AddItemRequest request,
         ClaimsPrincipal principal,
-        AppDbContext db,
+        IRepository<InventoryItem> inventory,
+        IRepository<FamilyMember> members,
         ProductCatalog catalog,
         CancellationToken cancellationToken)
     {
-        if (await db.FindFamilyIdAsync(principal) is not { } familyId)
+        if (await members.FindFamilyIdAsync(principal) is not { } familyId)
         {
             return NoFamily();
         }
 
-        if (await FindAnyAsync(db, id) is { } existing)
+        if (await FindAnyAsync(inventory, id) is { } existing)
         {
             return existing.FamilyId == familyId ? TypedResults.Ok(ItemResponse.From(existing)) : IdTaken();
         }
@@ -89,21 +91,16 @@ public static class InventoryEndpoints
             Quantity = request.Quantity,
             AddedAt = DateTimeOffset.UtcNow,
         };
-        db.InventoryItems.Add(item);
-
         try
         {
-            await db.SaveChangesAsync(cancellationToken);
+            await inventory.InsertAsync(item, cancellationToken: cancellationToken);
         }
 
         // The same upload arrived twice at once.
-        catch (DbUpdateException e) when (e.InnerException is PostgresException
+        catch (DbUpdateException e) when (e.IsUniqueViolation())
         {
-            SqlState: PostgresErrorCodes.UniqueViolation,
-        })
-        {
-            db.Entry(item).State = EntityState.Detached;
-            var winner = await FindAnyAsync(db, id);
+            inventory.Detach(item);
+            var winner = await FindAnyAsync(inventory, id);
 
             return winner?.FamilyId == familyId ? TypedResults.Ok(ItemResponse.From(winner)) : IdTaken();
         }
@@ -115,14 +112,15 @@ public static class InventoryEndpoints
         Guid id,
         UpdateItemRequest request,
         ClaimsPrincipal principal,
-        AppDbContext db)
+        IRepository<InventoryItem> inventory,
+        IRepository<FamilyMember> members)
     {
-        if (await db.FindFamilyIdAsync(principal) is not { } familyId)
+        if (await members.FindFamilyIdAsync(principal) is not { } familyId)
         {
             return NoFamily();
         }
 
-        var item = await FindAnyAsync(db, id);
+        var item = await FindAnyAsync(inventory, id);
 
         if (item is null || item.FamilyId != familyId || item.RemovedAt is not null)
         {
@@ -131,7 +129,7 @@ public static class InventoryEndpoints
 
         item.ExpiresOn = request.ExpiresOn ?? item.ExpiresOn;
         item.Quantity = request.Quantity ?? item.Quantity;
-        await db.SaveChangesAsync();
+        await inventory.SaveChangesAsync();
 
         return TypedResults.Ok(ItemResponse.From(item));
     }
@@ -139,14 +137,15 @@ public static class InventoryEndpoints
     private static async Task<Results<NoContent, NotFound, ProblemHttpResult>> Remove(
         Guid id,
         ClaimsPrincipal principal,
-        AppDbContext db)
+        IRepository<InventoryItem> inventory,
+        IRepository<FamilyMember> members)
     {
-        if (await db.FindFamilyIdAsync(principal) is not { } familyId)
+        if (await members.FindFamilyIdAsync(principal) is not { } familyId)
         {
             return NoFamily();
         }
 
-        var item = await FindAnyAsync(db, id);
+        var item = await FindAnyAsync(inventory, id);
 
         if (item is null || item.FamilyId != familyId)
         {
@@ -154,15 +153,15 @@ public static class InventoryEndpoints
         }
 
         item.RemovedAt ??= DateTimeOffset.UtcNow;
-        await db.SaveChangesAsync();
+        await inventory.SaveChangesAsync();
 
         return TypedResults.NoContent();
     }
 
     /// <summary>Finds an item of any family, removed or not. Callers must check the family.</summary>
-    private static Task<InventoryItem?> FindAnyAsync(AppDbContext db, Guid id)
+    private static Task<InventoryItem?> FindAnyAsync(IRepository<InventoryItem> inventory, Guid id)
     {
-        return db.InventoryItems.Include(i => i.Product).SingleOrDefaultAsync(i => i.Id == id);
+        return inventory.Include(i => i.Product).SingleOrDefaultAsync(i => i.Id == id);
     }
 
     private static ProblemHttpResult NoFamily()

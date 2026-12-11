@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Fridgely.Api.Data;
+using Fridgely.Api.Data.Repositories;
 using Microsoft.EntityFrameworkCore;
 
 namespace Fridgely.Api.Families;
@@ -12,11 +13,11 @@ public static class CurrentFamily
         return Guid.Parse(principal.FindFirstValue(ClaimTypes.NameIdentifier)!);
     }
 
-    public static Task<Guid?> FindFamilyIdAsync(this AppDbContext db, ClaimsPrincipal principal)
+    public static Task<Guid?> FindFamilyIdAsync(this IRepository<FamilyMember> members, ClaimsPrincipal principal)
     {
         var userId = principal.GetUserId();
 
-        return db.FamilyMembers
+        return members
             .Where(m => m.UserId == userId)
             .Select(m => (Guid?)m.FamilyId)
             .SingleOrDefaultAsync();

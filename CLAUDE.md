@@ -47,6 +47,7 @@ Email and password first. Google and Apple sign-in later.
 - `mobile/`: React Native with Expo and TypeScript (Android and iOS). Read `mobile/AGENTS.md` before changing it.
 - `server/`: ASP.NET Core Web API on .NET 10, EF Core, PostgreSQL.
 - The server holds the data and syncs it between devices.
+- Server code reads and writes tables through `IRepository<T>`, not `AppDbContext`.
 - The app queues added products when offline, with client-generated IDs so a retried upload does not create duplicates.
 - Expiry notifications: a daily server job sends push notifications to the family's phones.
 
