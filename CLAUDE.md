@@ -57,7 +57,7 @@ See `README.md` for running and testing both parts.
 
 ## Current state
 
-The server has sign-up and sign-in (Identity bearer tokens), families (create, join by invite code), barcode lookup, the inventory API and a daily expiry reminder job sending through Expo push. The app has sign-in, families, the inventory list, adding by barcode scan and an expiry date picker, and editing and removing items. It also runs in a browser as a development preview, where barcodes are typed. Push works on Android through a development build (see `README.md`); it has not been set up for iOS, which needs a paid Apple Developer account. Not built: offline queue, manual products, reminder settings, recipes, leaving a family, changing the invite code, password reset emails.
+The server has sign-up and sign-in (Identity bearer tokens), families (create, join by invite code), barcode lookup, the inventory API (with nutrition, using part of an item with undo, and whether removed food was eaten or thrown away) and a daily expiry reminder job sending through Expo push. The app has sign-in, families, the inventory list, adding by barcode scan and an expiry date picker, and editing and removing items. It also runs in a browser as a development preview, where barcodes are typed. Push works on Android through a development build (see `README.md`); it has not been set up for iOS, which needs a paid Apple Developer account. Not built: offline queue, manual products, reminder settings, recipes, leaving a family, changing the invite code, password reset emails.
 
 ## Open decisions
 

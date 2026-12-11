@@ -24,6 +24,8 @@ public class ProductCatalog(IRepository<Product> products, OpenFoodFactsClient o
             return null;
         }
 
+        found.DetailsFetchedAt = DateTimeOffset.UtcNow;
+
         try
         {
             await products.InsertAsync(found, cancellationToken: cancellationToken);
@@ -36,5 +38,40 @@ public class ProductCatalog(IRepository<Product> products, OpenFoodFactsClient o
             products.Detach(found);
             return await products.SingleAsync(p => p.Barcode == barcode, cancellationToken);
         }
+    }
+
+    /// <summary>
+    /// Reads the package amount, Nutri-Score and nutrition of a product saved before we kept them.
+    /// They are extras: if Open Food Facts cannot be reached, the product stays as it is and is tried again next time.
+    /// </summary>
+    public async Task FetchMissingDetailsAsync(Product product, CancellationToken cancellationToken)
+    {
+        if (product.DetailsFetchedAt is not null)
+        {
+            return;
+        }
+
+        Product? found;
+
+        try
+        {
+            found = await openFoodFacts.FindAsync(product.Barcode, cancellationToken);
+        }
+        catch (ProductSourceUnavailableException)
+        {
+            return;
+        }
+
+        // A product gone from Open Food Facts keeps what we have.
+        if (found is not null)
+        {
+            product.PackageAmount = found.PackageAmount;
+            product.PackageUnit = found.PackageUnit;
+            product.NutriScore = found.NutriScore;
+            product.Nutrition = found.Nutrition;
+        }
+
+        product.DetailsFetchedAt = DateTimeOffset.UtcNow;
+        await products.SaveChangesAsync(cancellationToken);
     }
 }

@@ -15,6 +15,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
 
     public DbSet<InventoryItem> InventoryItems => Set<InventoryItem>();
 
+    public DbSet<ItemUse> ItemUses => Set<ItemUse>();
+
     public DbSet<PushDevice> PushDevices => Set<PushDevice>();
 
     public DbSet<PushReceipt> PushReceipts => Set<PushReceipt>();
@@ -48,6 +50,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             product.Property(p => p.ImageUrl).HasMaxLength(Product.ImageUrlMaxLength);
             product.Property(p => p.EnglishCategory).HasMaxLength(Product.EnglishCategoryMaxLength);
             product.HasIndex(p => p.Barcode).IsUnique();
+            product.Property(p => p.PackageAmount).HasPrecision(10, 3);
+            product.Property(p => p.PackageUnit).HasMaxLength(Product.PackageUnitMaxLength);
+            product.Property(p => p.NutriScore).HasMaxLength(Product.NutriScoreMaxLength);
+            product.ComplexProperty(p => p.Nutrition, nutrition => nutrition.ToJson());
         });
 
         builder.Entity<InventoryItem>(item =>
@@ -55,6 +61,15 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             item.Property(i => i.Id).ValueGeneratedNever();
             item.HasOne(i => i.Product).WithMany().OnDelete(DeleteBehavior.Restrict);
             item.HasIndex(i => new { i.FamilyId, i.ExpiresOn });
+            item.Property(i => i.Quantity).HasPrecision(InventoryItem.QuantityPrecision, InventoryItem.QuantityScale);
+            item.Property(i => i.RemovalReason).HasConversion<string>().HasMaxLength(20);
+        });
+
+        builder.Entity<ItemUse>(use =>
+        {
+            use.Property(u => u.Id).ValueGeneratedNever();
+            use.Property(u => u.Amount).HasPrecision(InventoryItem.QuantityPrecision, InventoryItem.QuantityScale);
+            use.HasIndex(u => u.ItemId);
         });
 
         builder.Entity<PushDevice>(device =>

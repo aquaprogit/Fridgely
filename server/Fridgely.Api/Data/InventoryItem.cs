@@ -3,6 +3,9 @@ namespace Fridgely.Api.Data;
 /// <summary>Packages of one product with the same expiry date, stored by a family.</summary>
 public class InventoryItem
 {
+    public const int QuantityPrecision = 7;
+    public const int QuantityScale = 3;
+
     /// <summary>Gets or sets the ID chosen by the app, so that a retried upload adds nothing.</summary>
     public Guid Id { get; set; }
 
@@ -16,7 +19,11 @@ public class InventoryItem
 
     public DateOnly ExpiresOn { get; set; }
 
-    public int Quantity { get; set; }
+    /// <summary>
+    /// Gets or sets how many packages are left. A fraction is an opened package:
+    /// 2.75 is two full packages and one three quarters full.
+    /// </summary>
+    public decimal Quantity { get; set; }
 
     public DateTimeOffset AddedAt { get; set; }
 
@@ -33,4 +40,7 @@ public class InventoryItem
     /// Gets or sets when the item was removed. The row is kept, so a late retry cannot bring it back.
     /// </summary>
     public DateTimeOffset? RemovedAt { get; set; }
+
+    /// <summary>Gets or sets why the item was removed. Null for items removed before reasons were kept.</summary>
+    public RemovalReason? RemovalReason { get; set; }
 }

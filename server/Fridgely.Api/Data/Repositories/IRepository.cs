@@ -1,4 +1,5 @@
 using System.Linq.Expressions;
+using Microsoft.EntityFrameworkCore.Storage;
 
 namespace Fridgely.Api.Data.Repositories;
 
@@ -51,6 +52,9 @@ public interface IRepository<TEntity> : IQueryable<TEntity>
 
     /// <summary>Forgets every entity read or changed so far, in all repositories.</summary>
     void DetachAll();
+
+    /// <summary>Starts a transaction that covers all repositories of the request.</summary>
+    Task<IDbContextTransaction> BeginTransactionAsync(CancellationToken cancellationToken = default);
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 

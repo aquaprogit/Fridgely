@@ -30,13 +30,18 @@ Sign-in is ASP.NET Core Identity under `/auth`: `POST /auth/register` and `POST 
 | `GET /families/current` | Your family, its members and invite code (404 if none) |
 | `GET /products/{barcode}` | Look a barcode up (404 if unknown) |
 | `GET /inventory` | Your family's food, soonest expiry first |
+| `GET /inventory/{id}` | One item, with the product's nutrition |
 | `PUT /inventory/{id}` `{ "barcode", "expiresOn", "quantity" }` | Add an item under an ID the app chooses; safe to repeat |
 | `PATCH /inventory/{id}` `{ "expiresOn", "quantity" }` | Change an item |
-| `DELETE /inventory/{id}` | Remove an item |
+| `DELETE /inventory/{id}?reason=used\|discarded` | Remove an item, noting whether it was eaten or thrown away |
+| `PUT /inventory/{id}/uses/{useId}` `{ "amount" }` | Use part of an item under an ID the app chooses; safe to repeat |
+| `DELETE /inventory/{id}/uses/{useId}` | Undo a use |
 | `PUT /devices` `{ "token", "timeZone" }` | Send your reminders to this phone (an Expo push token) |
 | `DELETE /devices?token=` | Stop sending them |
 
-Product names come from [Open Food Facts](https://world.openfoodfacts.org) (data under the ODbL) and are kept in our database after the first lookup. Open Food Facts allows 15 lookups a minute per server and asks for a contact in the `User-Agent`: set `OpenFoodFacts:UserAgent`, for example `Fridgely/0.1 (contact@example.com)`.
+An item's `quantity` counts packages, and a fraction is an opened one: `1.75` is one full package and one three quarters full. A use subtracts its `amount` in packages, so `0.5` is half a package; using more than is left uses the item up and removes it. Uses by several family members at once all count.
+
+Product names come from [Open Food Facts](https://world.openfoodfacts.org) (data under the ODbL) and are kept in our database after the first lookup, with the package amount in g or ml, the Nutri-Score and nutrition per 100 g or 100 ml, where Open Food Facts has them. Products saved before nutrition was kept get it when an item is first opened in detail. Open Food Facts allows 15 lookups a minute per server and asks for a contact in the `User-Agent`: set `OpenFoodFacts:UserAgent`, for example `Fridgely/0.1 (contact@example.com)`.
 
 ## Expiry reminders
 

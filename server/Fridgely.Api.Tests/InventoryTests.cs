@@ -1,8 +1,10 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text;
+using Fridgely.Api.Data;
 using Fridgely.Api.Inventory;
 using Fridgely.Api.Products;
+using Microsoft.EntityFrameworkCore;
 
 namespace Fridgely.Api.Tests;
 
@@ -10,11 +12,26 @@ public class InventoryTests(ApiFixture api) : IClassFixture<ApiFixture>
 {
     private static readonly DateOnly Soon = new DateOnly(2030, 1, 2);
 
+    private static readonly ProductResponse MilkProduct = new(
+        FakeOpenFoodFacts.Milk,
+        "Milk",
+        "Farm",
+        "1 l",
+        null,
+        null,
+        1000,
+        "ml",
+        "b",
+        new NutritionResponse(64, 3.4m, 3.6m, null, 4.8m, null, null, null, 88));
+
     [Theory]
     [InlineData("GET", "/inventory")]
     [InlineData("PUT", "/inventory/8f0c1b0e-0000-0000-0000-000000000001")]
     [InlineData("PATCH", "/inventory/8f0c1b0e-0000-0000-0000-000000000001")]
     [InlineData("DELETE", "/inventory/8f0c1b0e-0000-0000-0000-000000000001")]
+    [InlineData("GET", "/inventory/8f0c1b0e-0000-0000-0000-000000000001")]
+    [InlineData("PUT", "/inventory/8f0c1b0e-0000-0000-0000-000000000001/uses/8f0c1b0e-0000-0000-0000-000000000002")]
+    [InlineData("DELETE", "/inventory/8f0c1b0e-0000-0000-0000-000000000001/uses/8f0c1b0e-0000-0000-0000-000000000002")]
     [InlineData("GET", "/products/4000000000013")]
     public async Task SignedOutCaller_IsRejected(string method, string path)
     {
@@ -52,7 +69,7 @@ public class InventoryTests(ApiFixture api) : IClassFixture<ApiFixture>
         var items = await ListAsync(client);
         Assert.Equal([Soon, new DateOnly(2031, 5, 1)], items.Select(i => i.ExpiresOn));
         Assert.Equal([1, 2], items.Select(i => i.Quantity));
-        Assert.Equal(new ProductResponse(FakeOpenFoodFacts.Milk, "Milk", "Farm", "1 l", null, null), items[0].Product);
+        Assert.Equal(MilkProduct, items[0].Product);
     }
 
     [Fact]
@@ -184,6 +201,253 @@ public class InventoryTests(ApiFixture api) : IClassFixture<ApiFixture>
         Assert.Equal(3, Assert.Single(await ListAsync(owner)).Quantity);
     }
 
+    [Fact]
+    public async Task Product_WithoutUsableDetails_HasNone()
+    {
+        var client = await SignUpWithFamilyAsync();
+
+        // Its amount is in an unexpected unit, its Nutri-Score unknown and its nutrition empty.
+        var product = await client.GetFromJsonAsync<ProductResponse>($"/products/{FakeOpenFoodFacts.EnglishJam}");
+
+        Assert.Equal((null, null, null, null), (product!.PackageAmount, product.PackageUnit, product.NutriScore, product.Nutrition));
+    }
+
+    [Fact]
+    public async Task Get_ReturnsTheItemWithNutrition()
+    {
+        var client = await SignUpWithFamilyAsync();
+        var id = Guid.NewGuid();
+        await AddAsync(client, id, quantity: 2);
+
+        var item = await client.GetFromJsonAsync<ItemResponse>($"/inventory/{id}");
+
+        Assert.Equal(new ItemResponse(id, MilkProduct, Soon, 2), item);
+    }
+
+    [Fact]
+    public async Task Get_ProductSavedBeforeDetailsWereKept_ReadsThemOnce()
+    {
+        var client = await SignUpWithFamilyAsync();
+        await api.WithTableAsync<Product, bool>(products =>
+            products.InsertAsync(new Product { Barcode = FakeOpenFoodFacts.Butter, Name = "Butter" }));
+        var id = Guid.NewGuid();
+        await AddAsync(client, id, FakeOpenFoodFacts.Butter);
+
+        var listed = Assert.Single(await ListAsync(client));
+        var first = await client.GetFromJsonAsync<ItemResponse>($"/inventory/{id}");
+        var second = await client.GetFromJsonAsync<ItemResponse>($"/inventory/{id}");
+
+        Assert.Null(listed.Product.Nutrition);
+        Assert.Equal(82, first!.Product.Nutrition!.Fat);
+        Assert.Equal((250m, "g", null), (first.Product.PackageAmount, first.Product.PackageUnit, first.Product.NutriScore));
+        Assert.Equal(first.Product, second!.Product);
+        Assert.Equal(1, api.OpenFoodFacts.RequestsFor(FakeOpenFoodFacts.Butter));
+    }
+
+    [Fact]
+    public async Task Get_RemovedItem_IsNotFound()
+    {
+        var client = await SignUpWithFamilyAsync();
+        var id = Guid.NewGuid();
+        await AddAsync(client, id);
+        await client.DeleteAsync($"/inventory/{id}");
+
+        var response = await client.GetAsync($"/inventory/{id}");
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Update_AcceptsAnOpenedPackage()
+    {
+        var client = await SignUpWithFamilyAsync();
+        var id = Guid.NewGuid();
+        await AddAsync(client, id, quantity: 3);
+
+        await client.PatchAsJsonAsync($"/inventory/{id}", new { quantity = 1.5 });
+
+        Assert.Equal(1.5m, Assert.Single(await ListAsync(client)).Quantity);
+    }
+
+    [Fact]
+    public async Task Use_SubtractsTheAmount()
+    {
+        var client = await SignUpWithFamilyAsync();
+        var id = Guid.NewGuid();
+        await AddAsync(client, id, quantity: 2);
+
+        var half = await UseAsync(client, id, Guid.NewGuid(), 0.5m);
+        var quarter = await UseAsync(client, id, Guid.NewGuid(), 0.25m);
+
+        Assert.Equal(1.5m, (await half.Content.ReadFromJsonAsync<ItemResponse>())!.Quantity);
+        Assert.Equal(1.25m, (await quarter.Content.ReadFromJsonAsync<ItemResponse>())!.Quantity);
+        Assert.Equal(1.25m, Assert.Single(await ListAsync(client)).Quantity);
+    }
+
+    [Fact]
+    public async Task Use_Repeated_SubtractsOnce()
+    {
+        var client = await SignUpWithFamilyAsync();
+        var id = Guid.NewGuid();
+        var useId = Guid.NewGuid();
+        await AddAsync(client, id, quantity: 2);
+
+        await UseAsync(client, id, useId, 0.5m);
+        var retry = await UseAsync(client, id, useId, 0.5m);
+
+        Assert.Equal(HttpStatusCode.OK, retry.StatusCode);
+        Assert.Equal(1.5m, Assert.Single(await ListAsync(client)).Quantity);
+    }
+
+    [Fact]
+    public async Task Use_ManyAtOnce_AllCount()
+    {
+        var client = await SignUpWithFamilyAsync();
+        var id = Guid.NewGuid();
+        await AddAsync(client, id, quantity: 3);
+
+        var responses = await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => UseAsync(client, id, Guid.NewGuid(), 0.25m)));
+
+        Assert.All(responses, r => Assert.Equal(HttpStatusCode.OK, r.StatusCode));
+        Assert.Equal(1m, Assert.Single(await ListAsync(client)).Quantity);
+    }
+
+    [Fact]
+    public async Task Use_MoreThanIsLeft_RemovesTheItemAsUsed()
+    {
+        var client = await SignUpWithFamilyAsync();
+        var id = Guid.NewGuid();
+        var lastUse = Guid.NewGuid();
+        await AddAsync(client, id);
+        await UseAsync(client, id, Guid.NewGuid(), 0.5m);
+
+        var response = await UseAsync(client, id, lastUse, 5);
+
+        Assert.Equal(0m, (await response.Content.ReadFromJsonAsync<ItemResponse>())!.Quantity);
+        Assert.Empty(await ListAsync(client));
+        Assert.Equal(RemovalReason.Used, await RemovalReasonAsync(id));
+        Assert.Equal(0.5m, await api.WithTableAsync<ItemUse, decimal>(uses => uses.Where(u => u.Id == lastUse).Select(u => u.Amount).SingleAsync()));
+    }
+
+    [Theory]
+    [InlineData("""{"amount":0}""")]
+    [InlineData("""{}""")]
+    public async Task Use_InvalidAmount_IsRejected(string body)
+    {
+        var client = await SignUpWithFamilyAsync();
+        var id = Guid.NewGuid();
+        await AddAsync(client, id);
+
+        var response = await client.PutAsync(
+            $"/inventory/{id}/uses/{Guid.NewGuid()}",
+            new StringContent(body, Encoding.UTF8, "application/json"));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(1m, Assert.Single(await ListAsync(client)).Quantity);
+    }
+
+    [Fact]
+    public async Task Use_SameIdForAnotherItem_IsRejected()
+    {
+        var client = await SignUpWithFamilyAsync();
+        var (first, second, useId) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        await AddAsync(client, first);
+        await AddAsync(client, second);
+        await UseAsync(client, first, useId, 0.5m);
+
+        var response = await UseAsync(client, second, useId, 0.5m);
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Undo_PutsBackTheAmountAndTheFinishedItem_Once()
+    {
+        var client = await SignUpWithFamilyAsync();
+        var id = Guid.NewGuid();
+        var useId = Guid.NewGuid();
+        await AddAsync(client, id);
+        await UseAsync(client, id, useId, 1);
+
+        var undo = await client.DeleteAsync($"/inventory/{id}/uses/{useId}");
+        var again = await client.DeleteAsync($"/inventory/{id}/uses/{useId}");
+        var lateRetry = await UseAsync(client, id, useId, 1);
+
+        Assert.Equal(HttpStatusCode.OK, undo.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, again.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, lateRetry.StatusCode);
+        Assert.Equal(1m, Assert.Single(await ListAsync(client)).Quantity);
+        Assert.Null(await RemovalReasonAsync(id));
+    }
+
+    [Fact]
+    public async Task Undo_AfterTheItemWasThrownAway_IsRefused()
+    {
+        var client = await SignUpWithFamilyAsync();
+        var id = Guid.NewGuid();
+        var useId = Guid.NewGuid();
+        await AddAsync(client, id, quantity: 2);
+        await UseAsync(client, id, useId, 0.5m);
+        await client.DeleteAsync($"/inventory/{id}?reason=discarded");
+
+        var undo = await client.DeleteAsync($"/inventory/{id}/uses/{useId}");
+
+        Assert.Equal(HttpStatusCode.Conflict, undo.StatusCode);
+        Assert.Empty(await ListAsync(client));
+    }
+
+    [Theory]
+    [InlineData("discarded", RemovalReason.Discarded)]
+    [InlineData("Used", RemovalReason.Used)]
+    [InlineData(null, null)]
+    public async Task Remove_KeepsTheFirstReason(string? reason, RemovalReason? expected)
+    {
+        var client = await SignUpWithFamilyAsync();
+        var id = Guid.NewGuid();
+        await AddAsync(client, id);
+
+        var response = await client.DeleteAsync(reason is null ? $"/inventory/{id}" : $"/inventory/{id}?reason={reason}");
+        await client.DeleteAsync($"/inventory/{id}?reason=used");
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.Equal(expected, await RemovalReasonAsync(id));
+    }
+
+    [Theory]
+    [InlineData("eaten")]
+    [InlineData("1")]
+    public async Task Remove_UnknownReason_IsRejected(string reason)
+    {
+        var client = await SignUpWithFamilyAsync();
+        var id = Guid.NewGuid();
+        await AddAsync(client, id);
+
+        var response = await client.DeleteAsync($"/inventory/{id}?reason={reason}");
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Single(await ListAsync(client));
+    }
+
+    [Fact]
+    public async Task OtherFamily_CannotReadUseOrUndo()
+    {
+        var owner = await SignUpWithFamilyAsync();
+        var stranger = await SignUpWithFamilyAsync();
+        var id = Guid.NewGuid();
+        var useId = Guid.NewGuid();
+        await AddAsync(owner, id, quantity: 3);
+        await UseAsync(owner, id, useId, 1);
+
+        var get = await stranger.GetAsync($"/inventory/{id}");
+        var use = await UseAsync(stranger, id, Guid.NewGuid(), 1);
+        var undo = await stranger.DeleteAsync($"/inventory/{id}/uses/{useId}");
+
+        Assert.Equal(HttpStatusCode.NotFound, get.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, use.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, undo.StatusCode);
+        Assert.Equal(2m, Assert.Single(await ListAsync(owner)).Quantity);
+    }
+
     private static Task<HttpResponseMessage> AddAsync(
         HttpClient client,
         Guid id,
@@ -194,9 +458,20 @@ public class InventoryTests(ApiFixture api) : IClassFixture<ApiFixture>
         return client.PutAsJsonAsync($"/inventory/{id}", new { barcode, expiresOn = expiresOn ?? Soon, quantity });
     }
 
+    private static Task<HttpResponseMessage> UseAsync(HttpClient client, Guid id, Guid useId, decimal amount)
+    {
+        return client.PutAsJsonAsync($"/inventory/{id}/uses/{useId}", new { amount });
+    }
+
     private static async Task<List<ItemResponse>> ListAsync(HttpClient client)
     {
         return (await client.GetFromJsonAsync<List<ItemResponse>>("/inventory"))!;
+    }
+
+    private Task<RemovalReason?> RemovalReasonAsync(Guid id)
+    {
+        return api.WithTableAsync<InventoryItem, RemovalReason?>(
+            inventory => inventory.Where(i => i.Id == id).Select(i => i.RemovalReason).SingleAsync());
     }
 
     private async Task<HttpClient> SignUpWithFamilyAsync()

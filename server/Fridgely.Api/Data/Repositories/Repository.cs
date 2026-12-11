@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 
 namespace Fridgely.Api.Data.Repositories;
 
@@ -153,6 +154,11 @@ public class Repository<TEntity> : IRepository<TEntity>
     public void DetachAll()
     {
         _context.ChangeTracker.Clear();
+    }
+
+    public Task<IDbContextTransaction> BeginTransactionAsync(CancellationToken cancellationToken = default)
+    {
+        return _context.Database.BeginTransactionAsync(cancellationToken);
     }
 
     public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
