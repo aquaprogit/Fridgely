@@ -9,7 +9,7 @@ namespace Fridgely.Api.Products;
 public class OpenFoodFactsClient(HttpClient http)
 {
     private const string Fields = "product_name,brands,quantity,image_front_small_url,lang,categories_tags,"
-        + "product_quantity,product_quantity_unit,nutriscore_grade,nutriments";
+        + "product_quantity,product_quantity_unit,nutriscore_grade,nutrition";
 
     /// <returns>Null if the barcode is unknown or its entry has no name.</returns>
     public async Task<Product?> FindAsync(string barcode, CancellationToken cancellationToken)
@@ -48,7 +48,7 @@ public class OpenFoodFactsClient(HttpClient http)
                 PackageAmount = amount,
                 PackageUnit = amount is null ? null : entry.AmountUnit,
                 NutriScore = entry.NutriScore is ['a' or 'b' or 'c' or 'd' or 'e'] grade ? grade : null,
-                Nutrition = ReadNutrition(entry.Nutriments),
+                Nutrition = ReadNutrition(entry.Nutrition?.AggregatedSet?.Nutrients),
             };
         }
         catch (Exception e) when (e is HttpRequestException or JsonException
@@ -81,18 +81,31 @@ public class OpenFoodFactsClient(HttpClient http)
             : null;
     }
 
-    private static Nutrition? ReadNutrition(Dictionary<string, JsonElement>? nutriments)
+    // Since API v3.5, nutrition comes as sets; the aggregated one combines them per 100 g or 100 ml.
+    private static Nutrition? ReadNutrition(Dictionary<string, Nutrient>? nutrients)
     {
-        if (nutriments is null)
+        if (nutrients is null)
         {
             return null;
         }
 
         decimal? Per100g(string name)
         {
-            return nutriments.TryGetValue($"{name}_100g", out var value) && Number(value) is >= 0 and < 100_000 and var number
-                ? Math.Round(number, 2)
-                : null;
+            if (!nutrients.TryGetValue(name, out var nutrient) || Number(nutrient.Value) is not { } value)
+            {
+                return null;
+            }
+
+            // Energy stays in kcal; everything else is converted to grams.
+            decimal? grams = nutrient.Unit switch
+            {
+                "kcal" or "g" => value,
+                "mg" => value / 1000,
+                "µg" or "mcg" => value / 1_000_000,
+                _ => null,
+            };
+
+            return grams is >= 0 and < 100_000 ? Math.Round(grams.Value, 2) : null;
         }
 
         var nutrition = new Nutrition
@@ -153,5 +166,12 @@ public class OpenFoodFactsClient(HttpClient http)
         [property: JsonPropertyName("product_quantity")] JsonElement? Amount,
         [property: JsonPropertyName("product_quantity_unit")] string? AmountUnit,
         [property: JsonPropertyName("nutriscore_grade")] string? NutriScore,
-        Dictionary<string, JsonElement>? Nutriments);
+        [property: JsonPropertyName("nutrition")] NutritionSets? Nutrition);
+
+    private sealed record NutritionSets(
+        [property: JsonPropertyName("aggregated_set")] NutritionSet? AggregatedSet);
+
+    private sealed record NutritionSet(Dictionary<string, Nutrient>? Nutrients);
+
+    private sealed record Nutrient(JsonElement? Value, string? Unit);
 }

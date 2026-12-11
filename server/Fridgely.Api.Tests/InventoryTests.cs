@@ -238,7 +238,7 @@ public class InventoryTests(ApiFixture api) : IClassFixture<ApiFixture>
         var second = await client.GetFromJsonAsync<ItemResponse>($"/inventory/{id}");
 
         Assert.Null(listed.Product.Nutrition);
-        Assert.Equal(82, first!.Product.Nutrition!.Fat);
+        Assert.Equal((82m, 0.5m), (first!.Product.Nutrition!.Fat, first.Product.Nutrition.Fiber));
         Assert.Equal((250m, "g", null), (first.Product.PackageAmount, first.Product.PackageUnit, first.Product.NutriScore));
         Assert.Equal(first.Product, second!.Product);
         Assert.Equal(1, api.OpenFoodFacts.RequestsFor(FakeOpenFoodFacts.Butter));
