@@ -1,0 +1,193 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-11T00:00:00Z",
+  "title": "Design System: Fridgely",
+  "extensions": {
+    "colorMeta": {
+      "accent": { "role": "primary", "displayName": "Kitchen Green", "canonical": "#1F7A45", "dark": "#6CD196", "tonalRamp": ["#0B2A18", "#123F25", "#1A5A34", "#1F7A45", "#3D9A63", "#6CD196", "#A9E3C0", "#DCEFE3"] },
+      "accent-soft": { "role": "primary", "displayName": "Herb Wash", "canonical": "#DCEFE3", "dark": "#1D3626" },
+      "on-accent": { "role": "primary", "displayName": "On Green", "canonical": "#FFFFFF", "dark": "#0A2214" },
+      "danger": { "role": "urgency", "displayName": "Spoiled Red", "canonical": "#B3261E", "dark": "#FF8A80", "tonalRamp": ["#3C1E1B", "#601410", "#8A1D17", "#B3261E", "#D9554B", "#FF8A80", "#FFC2BC", "#FBE3E0"] },
+      "danger-soft": { "role": "urgency", "displayName": "Red Wash", "canonical": "#FBE3E0", "dark": "#3C1E1B" },
+      "warning": { "role": "urgency", "displayName": "Amber Shelf", "canonical": "#8A5300", "dark": "#FFC266", "tonalRamp": ["#3A2D10", "#4F3000", "#6D4200", "#8A5300", "#C07A10", "#FFC266", "#FFDB9E", "#FFEFC7"] },
+      "warning-soft": { "role": "urgency", "displayName": "Amber Wash", "canonical": "#FFEFC7", "dark": "#3A2D10" },
+      "background": { "role": "neutral", "displayName": "Fridge Light", "canonical": "#F3F6F4", "dark": "#0E1310", "tonalRamp": ["#0E1310", "#192019", "#242C26", "#2F3831", "#5B665F", "#A2ADA5", "#D8E0DA", "#F3F6F4"] },
+      "surface": { "role": "neutral", "displayName": "Card White", "canonical": "#FFFFFF", "dark": "#192019" },
+      "control": { "role": "neutral", "displayName": "Control Grey", "canonical": "#E7EDE9", "dark": "#242C26" },
+      "ink": { "role": "neutral", "displayName": "Ink", "canonical": "#17201A", "dark": "#EDF2EE" },
+      "muted": { "role": "neutral", "displayName": "Muted", "canonical": "#5B665F", "dark": "#A2ADA5" },
+      "border": { "role": "neutral", "displayName": "Hairline", "canonical": "#D8E0DA", "dark": "#2F3831" },
+      "dot-sunday": { "role": "day-dot", "displayName": "Sunday Black", "canonical": "#1F2421", "text": "#FFFFFF", "darkModeInverted": "#E7EBE8 with #1F2421 text" },
+      "dot-monday": { "role": "day-dot", "displayName": "Monday Blue", "canonical": "#2B6CB0", "text": "#FFFFFF" },
+      "dot-tuesday": { "role": "day-dot", "displayName": "Tuesday Yellow", "canonical": "#F4C20D", "text": "#1F2421" },
+      "dot-wednesday": { "role": "day-dot", "displayName": "Wednesday Red", "canonical": "#D93A2B", "text": "#FFFFFF" },
+      "dot-thursday": { "role": "day-dot", "displayName": "Thursday Brown", "canonical": "#7A4A2A", "text": "#FFFFFF" },
+      "dot-friday": { "role": "day-dot", "displayName": "Friday Green", "canonical": "#2F9E44", "text": "#FFFFFF" },
+      "dot-saturday": { "role": "day-dot", "displayName": "Saturday Orange", "canonical": "#F08C00", "text": "#1F2421" }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "Screen title such as \"Kitchen\"; one per screen." },
+      "headline": { "displayName": "Headline", "purpose": "Amount left on the item screen." },
+      "headline-product": { "displayName": "Headline Product", "purpose": "Product name at the top of the item screen." },
+      "title": { "displayName": "Title", "purpose": "Card titles and nutrition key figures." },
+      "item-name": { "displayName": "Item Name", "purpose": "Product names in list cards and summaries, two lines max." },
+      "body": { "displayName": "Body", "purpose": "Running text and field values." },
+      "label": { "displayName": "Label", "purpose": "Chip labels and counts, tabular numerals." },
+      "detail": { "displayName": "Detail", "purpose": "Amount left in the list, later dates, \"per 100 g\"." },
+      "pill": { "displayName": "Pill", "purpose": "Urgency pills and week-strip counts." },
+      "dot": { "displayName": "Dot", "purpose": "Weekday initial inside a day dot, 40% of the dot size." },
+      "caption": { "displayName": "Caption", "purpose": "Open Food Facts credits." }
+    },
+    "shadows": [
+      { "name": "card-lift", "value": "0 1px 3px rgba(23, 32, 26, 0.08)", "purpose": "Cards and item rows, light mode only; dark mode uses no shadow." },
+      { "name": "fab-float", "value": "0 4px 12px rgba(0, 0, 0, 0.2)", "purpose": "The floating Scan button." }
+    ],
+    "motion": [
+      { "name": "snackbar-enter", "value": "200ms timing, opacity 0 to 1 and translateY 16px to 0", "purpose": "Snackbar entrance; instant when reduce motion is on." },
+      { "name": "snackbar-visible", "value": "6000ms", "purpose": "How long the snackbar stays before hiding." },
+      { "name": "image-fade", "value": "150ms", "purpose": "Product photo fade-in." },
+      { "name": "press-opacity", "value": "0.7 buttons and chips, 0.75 item cards, 0.85 FAB, 0.5 to 0.6 icon buttons and week cells", "purpose": "Pressed feedback." },
+      { "name": "disabled-opacity", "value": "0.45 buttons, 0.4 quick-use and steppers", "purpose": "Disabled state." }
+    ],
+    "breakpoints": [
+      { "name": "column-max", "value": "420px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Item Card",
+      "kind": "card",
+      "refersTo": "item-card",
+      "description": "Signature list row: product photo with its weekday day dot stuck on the corner, name, amount left, urgency pill.",
+      "html": "<div class=\"ds-item\" role=\"button\" tabindex=\"0\"><div class=\"ds-item-photo\"><div class=\"ds-photo\"></div><span class=\"ds-dot ds-dot-fr\">Fr</span></div><div class=\"ds-item-text\"><div class=\"ds-item-name\">OREO ORIGINAL (Biscuits)</div><div class=\"ds-item-detail\">154 g</div></div><span class=\"ds-pill ds-pill-urgent\">Today</span></div>",
+      "css": ".ds-item { display: flex; align-items: center; gap: 14px; padding: 12px; background: #FFFFFF; border: 0.5px solid #D8E0DA; border-radius: 16px; box-shadow: 0 1px 3px rgba(23, 32, 26, 0.08); font-family: system-ui, -apple-system, Roboto, sans-serif; color: #17201A; max-width: 420px; cursor: pointer; } .ds-item:hover { opacity: 0.9; } .ds-item:active { opacity: 0.75; } .ds-item:focus-visible { outline: 2px solid #1F7A45; outline-offset: 2px; } .ds-item-photo { position: relative; } .ds-photo { width: 56px; height: 56px; border-radius: 11px; background: #E7EDE9; } .ds-item-photo .ds-dot { position: absolute; right: -6px; bottom: -6px; } .ds-dot { width: 22px; height: 22px; border-radius: 50%; border: 2px solid #FFFFFF; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; font-size: 9px; font-weight: 800; letter-spacing: -0.2px; } .ds-dot-fr { background: #2F9E44; color: #FFFFFF; } .ds-item-text { flex: 1; display: flex; flex-direction: column; gap: 2px; } .ds-item-name { font-size: 16px; font-weight: 600; line-height: 21px; } .ds-item-detail { font-size: 14px; line-height: 19px; color: #5B665F; } .ds-pill { padding: 4px 10px; border-radius: 12px; font-size: 13px; font-weight: 700; } .ds-pill-urgent { background: #FBE3E0; color: #B3261E; }"
+    },
+    {
+      "name": "Day Dots",
+      "kind": "custom",
+      "refersTo": "day-dot",
+      "description": "The seven kitchen weekday stickers, Sunday to Saturday, each with its two-letter initial.",
+      "html": "<div class=\"ds-dots\"><span class=\"ds-dot\" style=\"background:#1F2421;color:#FFFFFF\">Su</span><span class=\"ds-dot\" style=\"background:#2B6CB0;color:#FFFFFF\">Mo</span><span class=\"ds-dot\" style=\"background:#F4C20D;color:#1F2421\">Tu</span><span class=\"ds-dot\" style=\"background:#D93A2B;color:#FFFFFF\">We</span><span class=\"ds-dot\" style=\"background:#7A4A2A;color:#FFFFFF\">Th</span><span class=\"ds-dot\" style=\"background:#2F9E44;color:#FFFFFF\">Fr</span><span class=\"ds-dot\" style=\"background:#F08C00;color:#1F2421\">Sa</span></div>",
+      "css": ".ds-dots { display: flex; gap: 12px; padding: 12px; background: #F3F6F4; font-family: system-ui, -apple-system, Roboto, sans-serif; } .ds-dot { width: 30px; height: 30px; border-radius: 50%; border: 2px solid #FFFFFF; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; letter-spacing: -0.2px; }"
+    },
+    {
+      "name": "Week Strip",
+      "kind": "nav",
+      "refersTo": "week-day-cell",
+      "description": "The next seven days as day dots with the count expiring on each; tap to filter by day.",
+      "html": "<div class=\"ds-week\"><button class=\"ds-day ds-day-today\"><span class=\"ds-dot\" style=\"background:#2F9E44;color:#FFFFFF\">Fr</span><span class=\"ds-count\">1</span></button><button class=\"ds-day ds-day-selected\"><span class=\"ds-dot\" style=\"background:#F08C00;color:#1F2421\">Sa</span><span class=\"ds-count\">1</span></button><button class=\"ds-day\"><span class=\"ds-dot\" style=\"background:#1F2421;color:#FFFFFF\">Su</span><span class=\"ds-count ds-count-none\">–</span></button></div>",
+      "css": ".ds-week { display: flex; gap: 8px; font-family: system-ui, -apple-system, Roboto, sans-serif; background: #F3F6F4; padding: 8px; } .ds-day { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 44px; padding: 6px 0; border-radius: 14px; border: 1.5px solid transparent; background: transparent; cursor: pointer; font: inherit; } .ds-day:hover { background: #E7EDE9; } .ds-day:active { opacity: 0.6; } .ds-day:focus-visible { outline: 2px solid #1F7A45; outline-offset: 2px; } .ds-day-today { background: #E7EDE9; } .ds-day-selected { border-color: #17201A; } .ds-dot { width: 30px; height: 30px; border-radius: 50%; border: 2px solid #FFFFFF; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; } .ds-count { font-size: 13px; font-weight: 700; color: #17201A; font-variant-numeric: tabular-nums; } .ds-count-none { font-weight: 400; color: #5B665F; }"
+    },
+    {
+      "name": "Expiry Pills",
+      "kind": "chip",
+      "refersTo": "expiry-pill-urgent",
+      "description": "Urgency within three days: red for expired or today, amber for one to three days.",
+      "html": "<div class=\"ds-pills\"><span class=\"ds-pill ds-pill-urgent\">Expired</span><span class=\"ds-pill ds-pill-urgent\">Today</span><span class=\"ds-pill ds-pill-soon\">Tomorrow</span><span class=\"ds-pill ds-pill-soon\">In 3 days</span></div>",
+      "css": ".ds-pills { display: flex; gap: 8px; font-family: system-ui, -apple-system, Roboto, sans-serif; } .ds-pill { padding: 4px 10px; border-radius: 12px; font-size: 13px; font-weight: 700; } .ds-pill-urgent { background: #FBE3E0; color: #B3261E; } .ds-pill-soon { background: #FFEFC7; color: #8A5300; }"
+    },
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The screen's main action; Kitchen Green fill.",
+      "html": "<button class=\"ds-btn ds-btn-primary\">Save</button>",
+      "css": ".ds-btn { min-height: 48px; padding: 0 16px; border: none; border-radius: 12px; font-family: system-ui, -apple-system, Roboto, sans-serif; font-size: 16px; font-weight: 600; cursor: pointer; } .ds-btn-primary { background: #1F7A45; color: #FFFFFF; } .ds-btn:hover { opacity: 0.9; } .ds-btn:active { opacity: 0.7; } .ds-btn:focus-visible { outline: 2px solid #1F7A45; outline-offset: 2px; } .ds-btn:disabled { opacity: 0.45; cursor: default; }"
+    },
+    {
+      "name": "Tonal Button",
+      "kind": "button",
+      "refersTo": "button-tonal",
+      "description": "Frequent secondary actions such as Finished.",
+      "html": "<button class=\"ds-btn ds-btn-tonal\">Finished</button>",
+      "css": ".ds-btn { min-height: 48px; padding: 0 16px; border: none; border-radius: 12px; font-family: system-ui, -apple-system, Roboto, sans-serif; font-size: 16px; font-weight: 600; cursor: pointer; } .ds-btn-tonal { background: #DCEFE3; color: #1F7A45; } .ds-btn:hover { opacity: 0.9; } .ds-btn:active { opacity: 0.7; } .ds-btn:focus-visible { outline: 2px solid #1F7A45; outline-offset: 2px; } .ds-btn:disabled { opacity: 0.45; }"
+    },
+    {
+      "name": "Danger Button",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "Only for throwing food away.",
+      "html": "<button class=\"ds-btn ds-btn-danger\">Thrown away</button>",
+      "css": ".ds-btn { min-height: 48px; padding: 0 16px; border: none; border-radius: 12px; font-family: system-ui, -apple-system, Roboto, sans-serif; font-size: 16px; font-weight: 600; cursor: pointer; } .ds-btn-danger { background: #FBE3E0; color: #B3261E; } .ds-btn:hover { opacity: 0.9; } .ds-btn:active { opacity: 0.7; } .ds-btn:focus-visible { outline: 2px solid #B3261E; outline-offset: 2px; } .ds-btn:disabled { opacity: 0.45; }"
+    },
+    {
+      "name": "Quick-Use Row",
+      "kind": "button",
+      "refersTo": "quick-use",
+      "description": "One-tap amounts on the item screen; Other inverts to Ink when its panel is open.",
+      "html": "<div class=\"ds-quick\"><button class=\"ds-q\">¼</button><button class=\"ds-q\">½</button><button class=\"ds-q\">1 pack</button><button class=\"ds-q ds-q-selected\">Other</button></div>",
+      "css": ".ds-quick { display: flex; gap: 8px; max-width: 388px; font-family: system-ui, -apple-system, Roboto, sans-serif; } .ds-q { flex: 1; min-height: 52px; border: none; border-radius: 12px; background: #DCEFE3; color: #1F7A45; font-family: inherit; font-size: 18px; font-weight: 700; cursor: pointer; } .ds-q:hover { opacity: 0.9; } .ds-q:active { opacity: 0.7; } .ds-q:focus-visible { outline: 2px solid #1F7A45; outline-offset: 2px; } .ds-q:disabled { opacity: 0.4; } .ds-q-selected { background: #17201A; color: #F3F6F4; }"
+    },
+    {
+      "name": "Filter Chips",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "A row of filters with counts; the selected chip inverts to Ink.",
+      "html": "<div class=\"ds-chips\"><button class=\"ds-chip ds-chip-selected\">All</button><button class=\"ds-chip\">Use soon <span class=\"ds-chip-count\">4</span></button><button class=\"ds-chip\">Expired <span class=\"ds-chip-count\">1</span></button><button class=\"ds-chip\">Opened <span class=\"ds-chip-count\">3</span></button></div>",
+      "css": ".ds-chips { display: flex; gap: 8px; font-family: system-ui, -apple-system, Roboto, sans-serif; } .ds-chip { height: 34px; padding: 0 14px; border: none; border-radius: 17px; background: #E7EDE9; color: #17201A; font-family: inherit; font-size: 15px; font-weight: 500; font-variant-numeric: tabular-nums; cursor: pointer; } .ds-chip-count { color: #5B665F; } .ds-chip:hover { background: #D8E0DA; } .ds-chip:active { opacity: 0.7; } .ds-chip:focus-visible { outline: 2px solid #1F7A45; outline-offset: 2px; } .ds-chip-selected, .ds-chip-selected:hover { background: #17201A; color: #F3F6F4; }"
+    },
+    {
+      "name": "Search Field",
+      "kind": "input",
+      "refersTo": "search-field",
+      "description": "Control Grey filled search with a magnifier; no border.",
+      "html": "<label class=\"ds-search\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path fill=\"#5B665F\" d=\"M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z\"/></svg><input class=\"ds-search-input\" placeholder=\"Search 8 items\"></label>",
+      "css": ".ds-search { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 12px; border-radius: 12px; background: #E7EDE9; max-width: 396px; font-family: system-ui, -apple-system, Roboto, sans-serif; } .ds-search:focus-within { box-shadow: inset 0 0 0 1.5px #1F7A45; } .ds-search-input { flex: 1; height: 100%; border: none; background: transparent; font: inherit; font-size: 16px; color: #17201A; outline: none; } .ds-search-input::placeholder { color: #5B665F; }"
+    },
+    {
+      "name": "Snackbar with Undo",
+      "kind": "custom",
+      "refersTo": "snackbar",
+      "description": "Bottom confirmation in Ink with one Herb Wash action.",
+      "html": "<div class=\"ds-snack\"><span class=\"ds-snack-msg\">Used ½ (77 g)</span><button class=\"ds-snack-action\">Undo</button></div>",
+      "css": ".ds-snack { display: flex; align-items: center; gap: 8px; min-height: 52px; max-width: 420px; padding: 0 6px 0 16px; border-radius: 14px; background: #17201A; font-family: system-ui, -apple-system, Roboto, sans-serif; } .ds-snack-msg { flex: 1; padding: 14px 0; font-size: 15px; color: #F3F6F4; } .ds-snack-action { min-height: 44px; padding: 0 12px; border: none; background: transparent; color: #DCEFE3; font-family: inherit; font-size: 15px; font-weight: 700; cursor: pointer; } .ds-snack-action:hover { opacity: 0.8; } .ds-snack-action:active { opacity: 0.6; } .ds-snack-action:focus-visible { outline: 2px solid #DCEFE3; outline-offset: 2px; border-radius: 8px; }"
+    },
+    {
+      "name": "Scan FAB",
+      "kind": "button",
+      "refersTo": "fab",
+      "description": "Floating add action on Android and in the browser; iOS uses a + header button instead.",
+      "html": "<button class=\"ds-fab\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path fill=\"#FFFFFF\" d=\"M3 5v4h2V5h4V3H5a2 2 0 0 0-2 2zm2 10H3v4a2 2 0 0 0 2 2h4v-2H5v-4zm14 4h-4v2h4a2 2 0 0 0 2-2v-4h-2v4zm0-16h-4v2h4v4h2V5a2 2 0 0 0-2-2zM7 7h1.5v10H7zm3 0h1v10h-1zm2.5 0H15v10h-2.5zM16 7h1v10h-1z\"/></svg><span>Scan</span></button>",
+      "css": ".ds-fab { display: inline-flex; align-items: center; gap: 8px; height: 56px; padding: 0 20px; border: none; border-radius: 16px; background: #1F7A45; color: #FFFFFF; font-family: system-ui, -apple-system, Roboto, sans-serif; font-size: 16px; font-weight: 700; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2); cursor: pointer; } .ds-fab:hover { opacity: 0.92; } .ds-fab:active { opacity: 0.85; } .ds-fab:focus-visible { outline: 2px solid #1F7A45; outline-offset: 3px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Day-Dot Shelf",
+    "overview": "Fridgely is the familiar food-inventory list, built to the craft of Things 3 and Apple Reminders, with one borrowed object from restaurant kitchens: the coloured day-dot sticker that marks the weekday a container's food expires. Everything around the sticker stays calm and native. The ground is a pale green-grey, items sit on white rounded cards (tonal surfaces in dark mode), the type is the platform's own, and a single green carries every action. The sticker is the only place many colours appear, so it reads at a glance, the way it does on a walk-in shelf.\n\nUrgency is stated once and only when it matters. A small red pill says \"Expired\" or \"Today\", an amber pill counts the next three days, and anything later shows a quiet grey date. The list itself leads with what to eat first, so order and the pill do the work and nothing else shouts.\n\nThe system refuses the anonymous template card stack where only a pill says anything, and it refuses anything cartoonish, clinical or busy. Light and dark mode are both first-class: dark mode keeps the same structure and separates layers by tone rather than shadow.",
+    "keyCharacteristics": [
+      "One green action colour; red and amber only for expiry urgency and destructive actions.",
+      "Seven fixed weekday sticker colours, always round, always carrying the weekday's two-letter initial.",
+      "White rounded cards (16px) on a pale green-grey ground, hairline borders, a barely-there shadow in light mode only.",
+      "Platform system type, bold for headings and figures, tabular numerals wherever counts and amounts line up.",
+      "Fill-based controls (control grey or soft green) rather than outlined ones."
+    ],
+    "rules": [
+      { "name": "The Sticker Owns the Rainbow Rule", "body": "The seven day-dot colours appear only on day dots. They never signal urgency, categories or state, and no other UI element uses a palette of many colours. (Nutri-Score's A to E colours are the scheme's own and appear only inside the Nutri-Score badge.)", "section": "colors" },
+      { "name": "The One Green Rule", "body": "Kitchen Green is the single action colour. A second accent is a defect.", "section": "colors" },
+      { "name": "The Ink Inversion Rule", "body": "\"Selected\" and \"transient overlay\" are shown by inverting to an Ink fill with background-coloured text (selected chip, selected quick-use, snackbar), never by a new colour.", "section": "colors" },
+      { "name": "The Tabular Count Rule", "body": "Any number that sits beside another number (chip counts, week counts, quantities, nutrition figures, dates in the list) uses tabular numerals.", "section": "typography" },
+      { "name": "The Tone in the Dark Rule", "body": "In dark mode nothing casts a shadow; a layer is lighter than the one below it or it is the same layer.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do keep Kitchen Green (#1F7A45 / #6CD196) as the only action colour, with Herb Wash (#DCEFE3 / #1D3626) for frequent secondary actions.",
+      "Do show urgency only within three days: Red Wash pill for expired or today, Amber Wash pill for one to three days, a muted short date otherwise.",
+      "Do give every expiry date its day dot in the fixed weekday colour with its two-letter initial, ringed 2px in the surface colour.",
+      "Do invert Sunday's dot to #E7EBE8 with #1F2421 text in dark mode.",
+      "Do mark selection by inverting to an Ink fill, as chips and the \"Other\" quick-use do.",
+      "Do use 16px-radius cards with a hairline border on the #F3F6F4 ground, and drop the shadow in dark mode.",
+      "Do use tabular numerals for counts, amounts, dates and nutrition figures.",
+      "Do credit Open Food Facts wherever its data shows, in muted 12px to 13px type.",
+      "Do keep touch targets at least 44px, and 48px to 52px for the main actions."
+    ],
+    "donts": [
+      "Don't use day-dot colours for anything but day dots, and never reassign a weekday's colour.",
+      "Don't add a second accent colour or colour-code categories.",
+      "Don't put a pill on items more than three days away.",
+      "Don't outline buttons or fields in the inventory screens; controls are filled (Control Grey or Herb Wash).",
+      "Don't add shadows in dark mode or anything heavier than card-lift on cards in light mode.",
+      "Don't put small uppercase labels above values (such as \"LEFT\" or \"USE\"); the headline and the question line carry the meaning.",
+      "Don't show unknown nutrition as zero or a placeholder; leave the row out.",
+      "Don't load custom fonts; the system face is the system."
+    ]
+  }
+}

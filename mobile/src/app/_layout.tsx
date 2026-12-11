@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { useColorScheme } from "react-native";
 
 import { SessionProvider, useSession } from "@/auth/session";
+import { useColors } from "@/components/theme";
 import { Body, Button, Screen, Title } from "@/components/ui";
 import { registerForReminders } from "@/notifications/reminders";
 
@@ -11,9 +12,22 @@ SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   const scheme = useColorScheme();
+  const colors = useColors();
+  const base = scheme === "dark" ? DarkTheme : DefaultTheme;
+  const theme = {
+    ...base,
+    colors: {
+      ...base.colors,
+      primary: colors.accent,
+      background: colors.background,
+      card: colors.background,
+      text: colors.text,
+      border: colors.border,
+    },
+  };
 
   return (
-    <ThemeProvider value={scheme === "dark" ? DarkTheme : DefaultTheme}>
+    <ThemeProvider value={theme}>
       <SessionProvider>
         <RootNavigator />
       </SessionProvider>
@@ -61,9 +75,13 @@ function RootNavigator() {
   return (
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Protected guard={hasFamily}>
-        <Stack.Screen name="index" options={{ title: "Fridgely", headerShown: true }} />
+        <Stack.Screen name="index" options={{ title: "Kitchen" }} />
         <Stack.Screen name="add" options={{ title: "Add food", headerShown: true }} />
-        <Stack.Screen name="item/[id]" options={{ title: "Item", headerShown: true }} />
+        <Stack.Screen
+          name="item/[id]"
+          options={{ title: "", headerShown: true, headerShadowVisible: false }}
+        />
+        <Stack.Screen name="edit/[id]" options={{ title: "Edit", headerShown: true }} />
         <Stack.Screen name="family" options={{ title: "Family", headerShown: true }} />
       </Stack.Protected>
       <Stack.Protected guard={signedIn && !hasFamily}>

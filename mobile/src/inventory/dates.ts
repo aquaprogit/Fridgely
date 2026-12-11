@@ -40,3 +40,21 @@ export function describeExpiry(iso: string, today = new Date()) {
   if (days <= 14) return `Expires in ${days} days`;
   return formatDate(iso);
 }
+
+/** 0 for Sunday to 6 for Saturday, as `Date.getDay()` counts. */
+export function weekday(iso: string) {
+  return toDate(iso).getDay();
+}
+
+/** The phone's calendar day, `days` from today. */
+export function addDays(days: number, today = new Date()) {
+  return fromDate(new Date(today.getFullYear(), today.getMonth(), today.getDate() + days, 12));
+}
+
+/** Short and calm, for later items: "Thu 18 Dec". */
+export function formatShortDate(iso: string) {
+  const date = toDate(iso);
+  const day = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][date.getDay()];
+  const month = MONTHS[date.getMonth()].slice(0, 3);
+  return `${day} ${date.getDate()} ${month}`;
+}
