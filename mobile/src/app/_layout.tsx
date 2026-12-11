@@ -5,6 +5,7 @@ import { useColorScheme } from "react-native";
 
 import { SessionProvider, useSession } from "@/auth/session";
 import { Body, Button, Screen, Title } from "@/components/ui";
+import { registerForReminders } from "@/notifications/reminders";
 
 SplashScreen.preventAutoHideAsync();
 
@@ -29,6 +30,15 @@ function RootNavigator() {
       SplashScreen.hide();
     }
   }, [loading]);
+
+  const familyId = state.status === "signedIn" ? state.family?.id : undefined;
+
+  useEffect(() => {
+    if (familyId) {
+      // Reminders are an extra: the app works without them, and the next start tries again.
+      registerForReminders().catch((e) => console.warn("No expiry reminders:", e));
+    }
+  }, [familyId]);
 
   if (state.status === "loading") {
     return null;

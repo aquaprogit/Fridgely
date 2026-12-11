@@ -33,8 +33,31 @@ Sign-in is ASP.NET Core Identity under `/auth`: `POST /auth/register` and `POST 
 | `PUT /inventory/{id}` `{ "barcode", "expiresOn", "quantity" }` | Add an item under an ID the app chooses; safe to repeat |
 | `PATCH /inventory/{id}` `{ "expiresOn", "quantity" }` | Change an item |
 | `DELETE /inventory/{id}` | Remove an item |
+| `PUT /devices` `{ "token", "timeZone" }` | Send your reminders to this phone (an Expo push token) |
+| `DELETE /devices?token=` | Stop sending them |
 
 Product names come from [Open Food Facts](https://world.openfoodfacts.org) (data under the ODbL) and are kept in our database after the first lookup. Open Food Facts allows 15 lookups a minute per server and asks for a contact in the `User-Agent`: set `OpenFoodFacts:UserAgent`, for example `Fridgely/0.1 (contact@example.com)`.
+
+## Expiry reminders
+
+Once a day, from 09:00 in the family's time zone, the server sends one notification listing food that expires within 3 days. Each item is mentioned then and again on its last day. Change this with `Reminders:Hour` and `Reminders:DaysBefore`; `Reminders:Enabled=false` turns it off. If the server is off at 09:00, the reminder goes out when it next runs that day.
+
+Notifications go through [Expo's push service](https://docs.expo.dev/push-notifications/sending-notifications/). Set `Expo:AccessToken` only if enhanced push security is on for the Expo project.
+
+### Setting up push on a phone
+
+Without this the app works, but gets no reminders. Android needs a development build, because Expo Go cannot receive push there. An iPhone needs a paid Apple Developer account.
+
+The app is already linked to its Expo project (`extra.eas.projectId` in `app.json`). For Android:
+
+1. In a [Firebase](https://console.firebase.google.com) project, add an Android app with the package name `com.aquaprogit.fridgely`. Save its `google-services.json` in `mobile/` and set `expo.android.googleServicesFile` to `./google-services.json` in `app.json`.
+2. In Firebase, under Project settings > Service accounts, generate a private key. Upload it at expo.dev under the project's Credentials, as the [FCM V1 service account key](https://docs.expo.dev/push-notifications/fcm-credentials/). It is a secret: do not commit it.
+3. In `mobile/`, run `npx eas-cli@latest build --platform android --profile development` and install the APK on the phone.
+4. Run `npx expo start` and open the project in the installed Fridgely app.
+
+An iPhone also needs a paid Apple Developer account.
+
+To try it without waiting for the morning, add an item that expires today and start the server with `Reminders__Hour=0`. A family gets one reminder a day.
 
 ## Run the mobile app
 
@@ -56,7 +79,7 @@ Connect the phone to the same Wi-Fi as the computer and start the server so the 
 dotnet run --project server/Fridgely.Api --launch-profile lan
 ```
 
-Then run `npx expo start` in `mobile/` and open the QR code. The app finds the server on the computer that runs Expo; set `EXPO_PUBLIC_API_URL` to use another one. Expo Go from the app store runs the project (it asks you to sign in to an Expo account).
+Then run `npx expo start --go` in `mobile/` and open the QR code with Expo Go. The app finds the server on the computer that runs Expo; set `EXPO_PUBLIC_API_URL` to use another one. Expo Go from the app store runs the project (it asks you to sign in to an Expo account).
 
 If the app says it cannot reach the server, Windows Firewall is blocking port 5127. Allow it for devices on your own network, from PowerShell run as administrator:
 

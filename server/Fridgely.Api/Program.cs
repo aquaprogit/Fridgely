@@ -4,6 +4,7 @@ using Fridgely.Api.Data;
 using Fridgely.Api.Families;
 using Fridgely.Api.Inventory;
 using Fridgely.Api.Products;
+using Fridgely.Api.Reminders;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.EntityFrameworkCore;
 
@@ -43,6 +44,7 @@ builder.Services.AddHttpClient<OpenFoodFactsClient>(client =>
     client.Timeout = TimeSpan.FromSeconds(8);
 });
 builder.Services.AddScoped<ProductCatalog>();
+builder.Services.AddReminders(builder.Configuration);
 
 // The browser preview of the app is served from another port.
 if (builder.Environment.IsDevelopment())
@@ -81,6 +83,7 @@ app.MapGroup("/auth").MapIdentityApi<User>();
 app.MapFamilyEndpoints();
 app.MapProductEndpoints();
 app.MapInventoryEndpoints();
+app.MapDeviceEndpoints();
 
 // /health: the API is running. /health/ready: it can also reach the database.
 app.MapHealthChecks("/health", new HealthCheckOptions { Predicate = _ => false });

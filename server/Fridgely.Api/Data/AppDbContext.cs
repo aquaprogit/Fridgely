@@ -15,6 +15,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
 
     public DbSet<InventoryItem> InventoryItems => Set<InventoryItem>();
 
+    public DbSet<PushDevice> PushDevices => Set<PushDevice>();
+
+    public DbSet<PushReceipt> PushReceipts => Set<PushReceipt>();
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
@@ -24,6 +28,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             family.Property(f => f.Name).HasMaxLength(Family.NameMaxLength);
             family.Property(f => f.InviteCode).HasMaxLength(InviteCode.Length);
             family.HasIndex(f => f.InviteCode).IsUnique();
+            family.Property(f => f.TimeZone).HasMaxLength(Family.TimeZoneMaxLength);
         });
 
         builder.Entity<FamilyMember>(member =>
@@ -51,5 +56,14 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             item.HasOne(i => i.Product).WithMany().OnDelete(DeleteBehavior.Restrict);
             item.HasIndex(i => new { i.FamilyId, i.ExpiresOn });
         });
+
+        builder.Entity<PushDevice>(device =>
+        {
+            device.Property(d => d.Token).HasMaxLength(PushDevice.TokenMaxLength);
+            device.HasIndex(d => d.Token).IsUnique();
+        });
+
+        builder.Entity<PushReceipt>(receipt =>
+            receipt.Property(r => r.Id).HasMaxLength(PushReceipt.IdMaxLength).ValueGeneratedNever());
     }
 }

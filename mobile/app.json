@@ -11,6 +11,8 @@
       "icon": "./assets/expo.icon"
     },
     "android": {
+      "package": "com.aquaprogit.fridgely",
+      "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -34,6 +36,7 @@
         }
       ],
       "expo-secure-store",
+      "expo-notifications",
       [
         "expo-camera",
         {
@@ -45,6 +48,12 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "106bfcd0-3fe4-4e0c-8113-d113c8addcdf"
+      }
+    },
+    "owner": "aquaprogits-team"
   }
 }

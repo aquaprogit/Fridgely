@@ -1,6 +1,7 @@
 import { createContext, use, useEffect, useState, type ReactNode } from "react";
 
 import * as api from "@/api/client";
+import { unregisterFromReminders } from "@/notifications/reminders";
 
 export type Family = {
   id: string;
@@ -75,6 +76,8 @@ function useSessionState() {
   }
 
   async function signOut() {
+    // Signing out has to work without a connection too.
+    await unregisterFromReminders().catch(() => {});
     await api.logout();
     setState({ status: "signedOut" });
   }

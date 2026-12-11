@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "6951550290",
+    "project_id": "fridgely-b2e08",
+    "storage_bucket": "fridgely-b2e08.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:6951550290:android:fd747e354610ebdb6a4e8b",
+        "android_client_info": {
+          "package_name": "com.aquaprogit.fridgely"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAAu3c8orIG0REd3fNU1iCjv21-stIdg2Q"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
